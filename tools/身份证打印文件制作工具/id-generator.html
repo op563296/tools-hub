@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>身份证复印件生成器</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 24px; margin-bottom: 10px; }
+        .header p { font-size: 14px; opacity: 0.9; }
+        .content { padding: 30px; }
+        .preview-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .preview-box { flex: 1; text-align: center; }
+        .preview-box h3 { font-size: 14px; color: #333; margin-bottom: 10px; }
+        .upload-area {
+            border: 2px dashed #ddd;
+            border-radius: 15px;
+            padding: 30px 15px;
+            text-align: center;
+            margin-bottom: 10px;
+            cursor: pointer;
+            background: #fafafa;
+            transition: all 0.3s;
+        }
+        .upload-area:hover { border-color: #667eea; background: #f8f9ff; }
+        .upload-icon { font-size: 36px; margin-bottom: 10px; }
+        .upload-text { color: #666; font-size: 13px; }
+        .preview-img {
+            max-width: 100%;
+            max-height: 100px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+        .file-input { display: none; }
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        .tips {
+            margin-top: 25px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 12px;
+            color: #666;
+        }
+        .tips h4 { font-size: 13px; margin-bottom: 8px; color: #333; }
+        .tips li { margin-bottom: 5px; list-style: none; }
+        .tips li:before { content: "• "; color: #667eea; }
+        .status {
+            text-align: center;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 10px;
+            display: none;
+        }
+        .status.show { display: block; }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.loading { background: #cce5ff; color: #004085; }
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            .header { padding: 20px; }
+            .header h1 { font-size: 20px; }
+            .content { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🪪 身份证复印件生成器</h1>
+            <p>上传身份证照片，自动生成标准复印件文档</p>
+        </div>
+        <div class="content">
+            <div class="preview-container">
+                <div class="preview-box">
+                    <h3>正面</h3>
+                    <div class="upload-area" id="frontBox">
+                        <div class="upload-icon">📤</div>
+                        <div class="upload-text">点击上传正面</div>
+                    </div>
+                    <input type="file" id="frontInput" class="file-input" accept="image/*">
+                </div>
+                <div class="preview-box">
+                    <h3>反面</h3>
+                    <div class="upload-area" id="backBox">
+                        <div class="upload-icon">📤</div>
+                        <div class="upload-text">点击上传反面</div>
+                    </div>
+                    <input type="file" id="backInput" class="file-input" accept="image/*">
+                </div>
+            </div>
+
+            <button class="btn" id="generateBtn">生成身份证复印件</button>
+            <div class="status" id="status"></div>
+
+            <div class="tips">
+                <h4>💡 使用提示：</h4>
+                <ul>
+                    <li>建议提前裁剪好身份证图片，只保留主体区域</li>
+                    <li>图片可以是横版或竖版，程序会自动旋转</li>
+                    <li>生成的文档尺寸为标准身份证尺寸 (85.6mm × 54mm)</li>
+                    <li>在电脑上打开生成的 .docx 文件即可打印</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <script>
+        let frontFile = null;
+        let backFile = null;
+
+        // 正面点击
+        document.getElementById('frontBox').onclick = function() {
+            document.getElementById('frontInput').click();
+        };
+
+        // 反面点击
+        document.getElementById('backBox').onclick = function() {
+            document.getElementById('backInput').click();
+        };
+
+        // 正面选择
+        document.getElementById('frontInput').onchange = function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                frontFile = file;
+                previewFile(file, 'frontBox');
+            }
+        };
+
+        // 反面选择
+        document.getElementById('backInput').onchange = function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                backFile = file;
+                previewFile(file, 'backBox');
+            }
+        };
+
+        // 预览
+        function previewFile(file, boxId) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById(boxId).innerHTML =
+                    '<img src="' + e.target.result + '" class="preview-img">';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 旋转并转换图片
+        function processImage(file) {
+            return new Promise(function(resolve, reject) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+
+                    if (img.width < img.height) {
+                        canvas.width = img.height;
+                        canvas.height = img.width;
+                        ctx.translate(0, canvas.height);
+                        ctx.rotate(-Math.PI / 2);
+                    } else {
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                    }
+
+                    ctx.drawImage(img, 0, 0);
+                    canvas.toBlob(function(blob) {
+                        const reader = new FileReader();
+                        reader.onload = function() {
+                            resolve(reader.result);
+                        };
+                        reader.onerror = reject;
+                        reader.readAsDataURL(blob);
+                    }, 'image/jpeg', 0.95);
+                };
+                img.onerror = reject;
+                img.src = URL.createObjectURL(file);
+            });
+        }
+
+        // 生成 docx
+        async function generateDocx() {
+            const status = document.getElementById('status');
+            const btn = document.getElementById('generateBtn');
+
+            if (!frontFile || !backFile) {
+                status.className = 'status error show';
+                status.textContent = '请上传正面和反面图片';
+                return;
+            }
+
+            status.className = 'status loading show';
+            status.textContent = '正在生成文档，请稍候...';
+            btn.disabled = true;
+
+            try {
+                const [frontData, backData] = await Promise.all([
+                    processImage(frontFile),
+                    processImage(backFile)
+                ]);
+
+                const zip = new JSZip();
+
+                // Content Types
+                zip.file('[Content_Types].xml', [
+                    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+                    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
+                    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
+                    '<Default Extension="xml" ContentType="application/xml"/>',
+                    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>',
+                    '<Override PartName="/word/media/image1.jpg" ContentType="image/jpeg"/>',
+                    '<Override PartName="/word/media/image2.jpg" ContentType="image/jpeg"/>',
+                    '</Types>'
+                ].join('\n'));
+
+                // Root rels
+                zip.file('_rels/.rels', [
+                    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+                    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
+                    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>',
+                    '</Relationships>'
+                ].join('\n'));
+
+                // Document rels
+                zip.file('word/_rels/document.xml.rels', [
+                    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+                    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
+                    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.jpg"/>',
+                    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image2.jpg"/>',
+                    '</Relationships>'
+                ].join('\n'));
+
+                // Document
+                const idW = 3078000; // 85.6mm in EMU
+                const idH = 1944000; // 54mm in EMU
+
+                zip.file('word/document.xml', [
+                    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+                    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">',
+                    '<w:body>',
+                    '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="32"/></w:rPr><w:t>身份证复印件</w:t></w:r></w:p>',
+                    '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:sz w:val="24"/></w:rPr><w:t>正面</w:t></w:r></w:p>',
+                    '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="' + idW + '" cy="' + idH + '"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="image1.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + idW + '" cy="' + idH + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>',
+                    '<w:p/>',
+                    '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:sz w:val="24"/></w:rPr><w:t>反面</w:t></w:r></w:p>',
+                    '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="' + idW + '" cy="' + idH + '"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="image2.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + idW + '" cy="' + idH + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>',
+                    '</w:body></w:document>'
+                ].join(''));
+
+                // Images
+                zip.file('word/media/image1.jpg', frontData.split(',')[1], { base64: true });
+                zip.file('word/media/image2.jpg', backData.split(',')[1], { base64: true });
+
+                const blob = await zip.generateAsync({
+                    type: 'blob',
+                    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                });
+
+                // Download
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = '身份证复印件.docx';
+                a.click();
+                URL.revokeObjectURL(url);
+
+                status.className = 'status success show';
+                status.textContent = '✅ 生成成功！文件已开始下载。';
+            } catch (err) {
+                console.error(err);
+                status.className = 'status error show';
+                status.textContent = '❌ 生成失败：' + err.message;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        document.getElementById('generateBtn').onclick = generateDocx;
+    </script>
+</body>
+</html>

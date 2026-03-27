@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自动化工具库 - Tools Hub</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        h1 {
+            color: white;
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .subtitle {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.2em;
+        }
+
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 30px;
+        }
+
+        .tool-card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+        }
+
+        .tool-icon {
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+        }
+
+        .tool-content {
+            padding: 24px;
+        }
+
+        .tool-title {
+            font-size: 1.4em;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        .tool-desc {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .tool-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .tag {
+            background: #f0f0f0;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .tool-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 28px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        .tool-btn:hover {
+            opacity: 0.9;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 60px;
+            color: rgba(255,255,255,0.7);
+        }
+
+        footer a {
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛠️ 自动化工具库</h1>
+            <p class="subtitle">免费、开源、本地运行的自动化小工具集</p>
+        </header>
+
+        <div class="tools-grid">
+            <!-- 身份证打印工具 -->
+            <div class="tool-card">
+                <div class="tool-icon" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                    🪪
+                </div>
+                <div class="tool-content">
+                    <h3 class="tool-title">身份证打印文件制作工具</h3>
+                    <p class="tool-desc">上传身份证正反面照片，自动生成标准复印件 DOCX 文件。纯前端实现，双击即用。</p>
+                    <div class="tool-tags">
+                        <span class="tag">DOCX</span>
+                        <span class="tag">图片处理</span>
+                        <span class="tag">纯前端</span>
+                    </div>
+                    <a href="tools/身份证打印文件制作工具/id-generator.html" class="tool-btn">打开工具</a>
+                </div>
+            </div>
+
+            <!-- 未来工具占位 -->
+            <div class="tool-card">
+                <div class="tool-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    🚧
+                </div>
+                <div class="tool-content">
+                    <h3 class="tool-title">期待你的贡献</h3>
+                    <p class="tool-desc">如果你有好的工具想法或想分享自己的作品，欢迎提交贡献！</p>
+                    <div class="tool-tags">
+                        <span class="tag">征集</span>
+                    </div>
+                    <a href="#" class="tool-btn" onclick="alert('请联系作者提交工具！')">我要贡献</a>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>📦 所有工具均为本地运行，数据不会上传到任何服务器</p>
+            <p style="margin-top: 10px;">Made with ❤️ | <a href="#">提交新工具</a></p>
+        </footer>
+    </div>
+</body>
+</html>
